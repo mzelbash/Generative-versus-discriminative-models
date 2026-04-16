@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Generative vs Discriminative - Week 1 | SEAS 8525</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --bg:#F5F7FA;--card:#FFFFFF;--navy:#1A3A5C;--blue:#0077B6;
+    --blue-lt:#E8F4FD;--teal:#00838F;--text:#1A2A3A;--text-s:#546E7A;
+    --green:#00695C;--green-lt:#E0F2F1;--red:#C62828;--red-lt:#FFEBEE;
+    --orange:#BF360C;--border:#CFD8DC;--shadow:0 2px 10px rgba(0,0,0,.1);
+    --amber:#FF6F00;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;}
+  header{background:var(--navy);padding:18px 32px;}
+  header h1{font-size:1.5rem;color:#fff;}
+  header p{font-size:.9rem;color:#90B8D8;margin-top:4px;}
+  .badge{background:var(--blue);color:#fff;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:4px;margin-left:10px;}
+  main{max-width:1280px;margin:0 auto;padding:24px;}
+
+  /* Toggle */
+  .toggle-row{display:flex;justify-content:center;gap:12px;margin-bottom:24px;}
+  .toggle-btn{padding:10px 30px;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .22s;border:2px solid;}
+  .toggle-btn.disc{border-color:var(--blue);color:var(--blue);background:transparent;}
+  .toggle-btn.disc.active,
+  .toggle-btn.disc:hover{background:var(--blue);color:#fff;}
+  .toggle-btn.gen{border-color:var(--green);color:var(--green);background:transparent;}
+  .toggle-btn.gen.active,
+  .toggle-btn.gen:hover{background:var(--green);color:#fff;}
+  .toggle-btn.both{border-color:var(--navy);color:var(--navy);background:transparent;}
+  .toggle-btn.both.active,
+  .toggle-btn.both:hover{background:var(--navy);color:#fff;}
+
+  /* Arena */
+  .arena{display:grid;grid-template-columns:1fr 64px 1fr;gap:0;align-items:start;margin-bottom:28px;}
+  .model-panel{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:24px;position:relative;overflow:hidden;transition:opacity .3s;}
+  .model-panel .accent-top{height:5px;position:absolute;top:0;left:0;right:0;border-radius:12px 12px 0 0;}
+  .disc-panel .accent-top{background:var(--blue);}
+  .gen-panel  .accent-top{background:var(--green);}
+
+  .model-title{font-size:1.2rem;font-weight:700;margin:12px 0 4px;}
+  .disc-panel .model-title{color:var(--blue);}
+  .gen-panel  .model-title{color:var(--green);}
+  .model-formula{display:inline-block;background:var(--blue-lt);padding:7px 16px;border-radius:6px;margin:6px 0 12px;font-size:1rem;}
+  .disc-panel .model-formula{background:var(--blue-lt);}
+  .gen-panel  .model-formula{background:var(--green-lt);}
+  .model-sub{font-size:.9rem;color:var(--text-s);line-height:1.65;margin-bottom:16px;}
+  .model-sub strong{color:var(--text);}
+
+  /* Flow nodes */
+  .flow{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;}
+  .flow-node{padding:9px 20px;border-radius:8px;font-size:.88rem;font-weight:600;text-align:center;min-width:180px;border:1.5px solid;}
+  .flow-arrow{font-size:1.3rem;color:var(--text-s);}
+  .disc-panel .flow-node{border-color:var(--blue);background:var(--blue-lt);color:var(--navy);}
+  .disc-panel .flow-node.highlight{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .gen-panel  .flow-node{border-color:var(--green);background:var(--green-lt);color:var(--navy);}
+  .gen-panel  .flow-node.highlight{background:var(--green);color:#fff;border-color:var(--green);}
+
+  .vs-col{display:flex;align-items:center;justify-content:center;}
+  .vs-badge{background:var(--red);color:#fff;font-size:1.2rem;font-weight:900;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(198,40,40,.35);}
+
+  /* Info items */
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+  .info-item{background:var(--bg);border-radius:7px;padding:9px 11px;font-size:.83rem;line-height:1.5;}
+  .info-item .label{font-weight:700;font-size:.8rem;margin-bottom:2px;}
+  .disc-panel .info-item .label{color:var(--blue);}
+  .gen-panel  .info-item .label{color:var(--green);}
+
+  /* Analogy */
+  .analogy-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+  .analogy{background:var(--card);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;}
+  .analogy-disc{border-top:4px solid var(--blue);}
+  .analogy-gen {border-top:4px solid var(--green);}
+  .analogy-title{font-size:1rem;font-weight:700;margin-bottom:8px;}
+  .analogy-disc .analogy-title{color:var(--blue);}
+  .analogy-gen  .analogy-title{color:var(--green);}
+  .analogy p{font-size:.9rem;color:var(--text-s);line-height:1.65;}
+  .analogy em{color:var(--text);}
+
+  /* Comparison table */
+  .cmp-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);font-size:.9rem;}
+  .cmp-table th{background:var(--navy);color:#fff;padding:11px 16px;text-align:left;}
+  .cmp-table th:first-child{width:170px;}
+  .cmp-table td{padding:10px 16px;border-bottom:1px solid var(--border);}
+  .cmp-table tr:last-child td{border-bottom:none;}
+  .cmp-table tr:hover td{background:#F0F6FF;}
+  .cmp-table .disc-col{color:#0D47A1;}
+  .cmp-table .gen-col{color:#1B5E20;}
+  .cmp-table .lbl{font-weight:600;color:var(--text-s);}
+  .section-title{font-size:1.1rem;font-weight:700;color:var(--navy);margin:24px 0 12px;}
+
+  footer{text-align:center;padding:18px;color:var(--text-s);font-size:.8rem;border-top:1px solid var(--border);margin-top:24px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Generative vs. Discriminative Models <span class="badge">Week 1 - Ch. 1</span></h1>
+  <p>SEAS 8525: Computer Vision and Generative AI - Understanding the fundamental difference between model types</p>
+</header>
+<main>
+
+  <div class="toggle-row">
+    <button class="toggle-btn both active" onclick="setMode('both')">Show Both</button>
+    <button class="toggle-btn disc" onclick="setMode('disc')">Focus: Discriminative</button>
+    <button class="toggle-btn gen"  onclick="setMode('gen')">Focus: Generative</button>
+  </div>
+
+  <div class="arena" id="arena">
+    <!-- Discriminative panel -->
+    <div class="model-panel disc-panel" id="disc-panel">
+      <div class="accent-top"></div>
+      <div class="model-title">Discriminative Model</div>
+      <div class="model-formula">$p(y \mid x)$</div>
+      <div class="model-sub">
+        Given input $x$, predict the output label $y$.<br>
+        Learns a <strong>decision boundary</strong> that separates classes.<br>
+        <strong>Cannot</strong> generate new data - only classifies existing inputs.
+      </div>
+      <div class="flow">
+        <div class="flow-node">Input $x$<br><small style="font-weight:400;color:var(--text-s)">image, text, data point</small></div>
+        <div class="flow-arrow">&#x2193;</div>
+        <div class="flow-node">Neural Network $f_\theta(x)$<br><small style="font-weight:400;color:var(--text-s)">learns decision boundary</small></div>
+        <div class="flow-arrow">&#x2193;</div>
+        <div class="flow-node highlight">Prediction $\hat{y} = f_\theta(x)$<br><small style="font-weight:400">"cat" | "dog" | probability</small></div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item"><div class="label">Answers</div>"What class is this input?"</div>
+        <div class="info-item"><div class="label">Training data</div>Labeled pairs $(x,\,y)$</div>
+        <div class="info-item"><div class="label">Key limitation</div>Cannot create new samples</div>
+        <div class="info-item"><div class="label">Examples</div>ResNet, BERT, XGBoost</div>
+      </div>
+    </div>
+
+    <div class="vs-col"><div class="vs-badge">VS</div></div>
+
+    <!-- Generative panel -->
+    <div class="model-panel gen-panel" id="gen-panel">
+      <div class="accent-top"></div>
+      <div class="model-title">Generative Model</div>
+      <div class="model-formula">$p(x)$ or $p(x \mid y)$</div>
+      <div class="model-sub">
+        Models the <strong>distribution of the data</strong> itself.<br>
+        Understands the underlying structure of inputs $x$.<br>
+        <strong>Can generate</strong> brand-new, realistic observations.
+      </div>
+      <div class="flow">
+        <div class="flow-node highlight">Latent code $z \sim p(z)$<br><small style="font-weight:400">random noise or structured code</small></div>
+        <div class="flow-arrow">&#x2193;</div>
+        <div class="flow-node">Generator $G_\theta(z)$<br><small style="font-weight:400;color:var(--text-s)">decoder, UNet, transformer</small></div>
+        <div class="flow-arrow">&#x2193;</div>
+        <div class="flow-node">New sample $x' \sim p_{\text{model}}(x)$<br><small style="font-weight:400;color:var(--text-s)">realistic, never seen before</small></div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item"><div class="label">Answers</div>"What does valid data look like?"</div>
+        <div class="info-item"><div class="label">Training data</div>Unlabeled observations $x$</div>
+        <div class="info-item"><div class="label">Key strength</div>Can produce infinite new samples</div>
+        <div class="info-item"><div class="label">Examples</div>GPT, DALL-E, Stable Diffusion, VAE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analogies -->
+  <div class="analogy-row">
+    <div class="analogy analogy-disc">
+      <div class="analogy-title">The Art Critic (Discriminative)</div>
+      <p>
+        Imagine a critic who has studied thousands of paintings. Show them a new painting and they can tell you:
+        <em>"This is Impressionism"</em> or <em>"This looks like a Monet."</em>
+        They have learned what <em>separates</em> one style from another - the decision boundary.
+        But ask them to <strong>paint a new Monet</strong>? They cannot - they only learned the boundaries between categories, not the distribution of valid paintings.
+      </p>
+    </div>
+    <div class="analogy analogy-gen">
+      <div class="analogy-title">The Artist (Generative)</div>
+      <p>
+        An artist has deeply internalized the <em>structure</em> of Impressionist paintings - the brush strokes, color palettes, and lighting.
+        They can create an entirely <strong>new painting</strong> that has never existed, yet looks authentically Impressionist.
+        They model $p(\text{painting})$ - the full distribution of valid art - not just where class boundaries lie.
+      </p>
+    </div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="section-title">Side-by-Side Comparison</div>
+  <table class="cmp-table">
+    <thead>
+      <tr>
+        <th>Aspect</th>
+        <th class="disc-col">Discriminative</th>
+        <th class="gen-col">Generative</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="lbl">Probability modeled</td>
+        <td class="disc-col">$p(y \mid x)$ - conditional</td>
+        <td class="gen-col">$p(x)$ or $p(x,y)$ - joint or marginal</td>
+      </tr>
+      <tr>
+        <td class="lbl">Goal</td>
+        <td class="disc-col">Predict label $y$ for new input $x$</td>
+        <td class="gen-col">Sample new realistic observations $x'$</td>
+      </tr>
+      <tr>
+        <td class="lbl">Decision boundary</td>
+        <td class="disc-col">Yes - separates classes in input space</td>
+        <td class="gen-col">No - models the full data distribution</td>
+      </tr>
+      <tr>
+        <td class="lbl">Labeled data needed</td>
+        <td class="disc-col">Yes (supervised learning)</td>
+        <td class="gen-col">Usually no (unsupervised or self-supervised)</td>
+      </tr>
+      <tr>
+        <td class="lbl">Can generate data</td>
+        <td class="disc-col">No</td>
+        <td class="gen-col">Yes - core capability</td>
+      </tr>
+      <tr>
+        <td class="lbl">Harder to train</td>
+        <td class="disc-col">Often simpler and more stable</td>
+        <td class="gen-col">Generally harder (MLE, ELBO, adversarial)</td>
+      </tr>
+      <tr>
+        <td class="lbl">Bayes connection</td>
+        <td class="disc-col">Models $p(y|x)$ directly</td>
+        <td class="gen-col">Can recover $p(y|x)$ via $p(x|y)p(y)/p(x)$</td>
+      </tr>
+      <tr>
+        <td class="lbl">Classic examples</td>
+        <td class="disc-col">ResNet, BERT classifier, XGBoost, SVM</td>
+        <td class="gen-col">GPT, DALL-E, Stable Diffusion, VAE, GAN</td>
+      </tr>
+    </tbody>
+  </table>
+
+</main>
+<footer>SEAS 8525: Computer Vision and Generative AI - Week 1 - Generative Deep Learning (Foster, O'Reilly 2nd ed.)</footer>
+
+<script>
+function setMode(mode) {
+  const disc = document.getElementById('disc-panel');
+  const gen  = document.getElementById('gen-panel');
+  const vsCol = document.querySelector('.vs-col');
+  const arena = document.querySelector('.arena');
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.toggle-btn.' + mode)?.classList.add('active');
+  if (mode === 'both') {
+    arena.style.gridTemplateColumns = '1fr 64px 1fr';
+    disc.style.display = ''; gen.style.display = '';
+    vsCol.style.display = 'flex';
+  } else if (mode === 'disc') {
+    arena.style.gridTemplateColumns = '1fr';
+    disc.style.display = '';
+    gen.style.display = 'none';
+    vsCol.style.display = 'none';
+  } else {
+    arena.style.gridTemplateColumns = '1fr';
+    gen.style.display = '';
+    disc.style.display = 'none';
+    vsCol.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
